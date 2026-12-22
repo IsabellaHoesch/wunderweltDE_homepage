@@ -44,7 +44,7 @@ jobs:
       - name: Hand off static files for the exact run
         if: >-
           (github.event_name == 'push' && github.repository == 'IsabellaHoesch/wunderweltDE_homepage' && github.ref == 'refs/heads/main') ||
-          (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.type == 'User' && !endsWith(github.actor, '[bot]') && !endsWith(github.triggering_actor, '[bot]') && (github.event.pull_request.user.login == 'marlonsimondietrich' || contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association)) && !startsWith(github.head_ref, 'dependabot/'))
+          (github.event_name == 'pull_request' && github.repository == 'IsabellaHoesch/wunderweltDE_homepage' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.type == 'User' && !endsWith(github.actor, '[bot]') && !endsWith(github.triggering_actor, '[bot]') && (github.event.pull_request.user.login == 'marlonsimondietrich' || contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association)) && !startsWith(github.head_ref, 'dependabot/'))
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: website-${{ github.sha }}
@@ -71,7 +71,7 @@ jobs:
       cancel-in-progress: false
     if: >-
       (github.event_name == 'push' && github.repository == 'IsabellaHoesch/wunderweltDE_homepage' && github.ref == 'refs/heads/main') ||
-      (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.type == 'User' && !endsWith(github.actor, '[bot]') && !endsWith(github.triggering_actor, '[bot]') && (github.event.pull_request.user.login == 'marlonsimondietrich' || contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association)) && !startsWith(github.head_ref, 'dependabot/'))
+      (github.event_name == 'pull_request' && github.repository == 'IsabellaHoesch/wunderweltDE_homepage' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.type == 'User' && !endsWith(github.actor, '[bot]') && !endsWith(github.triggering_actor, '[bot]') && (github.event.pull_request.user.login == 'marlonsimondietrich' || contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association)) && !startsWith(github.head_ref, 'dependabot/'))
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
