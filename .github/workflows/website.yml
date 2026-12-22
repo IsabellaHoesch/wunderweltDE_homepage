@@ -3,14 +3,15 @@ on:
   push:
     branches: ['**']
   pull_request:
+    types: [opened, synchronize, reopened, edited]
     branches: ['main']
 permissions:
   contents: read
-concurrency:
-  group: website-${{ github.event_name }}-${{ github.ref }}-${{ github.run_attempt }}
-  cancel-in-progress: true
 jobs:
   checks:
+    concurrency:
+      group: website-${{ github.event.action == 'edited' && github.run_id || 'regular' }}-${{ github.event_name }}-${{ github.ref }}-${{ github.run_attempt }}
+      cancel-in-progress: true
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -45,7 +46,13 @@ jobs:
       - name: Record the reviewed static content digests
         run: |
           cd dist
-          printf 'VP_CONTENT %s %s %s\n' "$GITHUB_SHA" 'index.html' "$(sha256sum index.html | cut -d' ' -f1)"
+          set -euo pipefail
+          for page in index.html; do
+            test -s "$page"
+            digest=$(sha256sum "$page" | cut -d' ' -f1)
+            [[ "$digest" =~ ^[0-9a-f]{64}$ ]]
+            printf 'VP_CONTENT %s %s %s\n' "$GITHUB_SHA" "$page" "$digest"
+          done
       - name: Hand off static files for the exact run
         if: >-
           (github.event_name == 'push' && github.repository == 'IsabellaHoesch/wunderweltDE_homepage' && github.ref == 'refs/heads/main') ||
