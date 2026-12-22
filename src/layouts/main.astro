@@ -28,6 +28,6 @@ const { content } = Astro.props;
   </head>
   <body>
     <slot />
-    <CookieConsent gaId="G-Y949DZ23T0" locale={Astro.currentLocale || 'de'} />
+    <CookieConsent gaId={import.meta.env.VP_PROTECTED_PREVIEW === '1' ? '' : 'G-Y949DZ23T0'} locale={Astro.currentLocale || 'de'} />
   </body>
 </html>

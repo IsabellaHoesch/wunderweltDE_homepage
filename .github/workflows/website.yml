@@ -35,12 +35,17 @@ jobs:
         shell: bash
         run: |
           npm run check
-          npm run build
+          VP_PROTECTED_PREVIEW=1 npm run build
+          if grep -rFq 'G-Y949DZ23T0' dist; then exit 1; fi
       - name: Reject sensitive files and symlinks before artifact upload
         run: |
           test -d dist
           rejected=$(find dist \( -type l -o -iname '*.env*' -o -iname '*.pem' -o -iname '*.key' -o -iname '*.sql' -o -iname '*.sqlite*' \) -print -quit)
           test -z "$rejected"
+      - name: Record the reviewed static content digests
+        run: |
+          cd dist
+          printf 'VP_CONTENT %s %s %s\n' "$GITHUB_SHA" 'index.html' "$(sha256sum index.html | cut -d' ' -f1)"
       - name: Hand off static files for the exact run
         if: >-
           (github.event_name == 'push' && github.repository == 'IsabellaHoesch/wunderweltDE_homepage' && github.ref == 'refs/heads/main') ||
@@ -64,8 +69,29 @@ jobs:
           if-no-files-found: error
           overwrite: true
           compression-level: 1
-  preview:
+  current:
     needs: checks
+    if: >-
+      (github.event_name == 'push' && github.repository == 'IsabellaHoesch/wunderweltDE_homepage' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'pull_request' && github.repository == 'IsabellaHoesch/wunderweltDE_homepage' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.type == 'User' && !endsWith(github.actor, '[bot]') && !endsWith(github.triggering_actor, '[bot]') && (github.event.pull_request.user.login == 'marlonsimondietrich' || contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association)) && !startsWith(github.head_ref, 'dependabot/'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - name: Only transfer the current integration or PR revision
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            test "$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq 'select(.state=="open") | .merge_commit_sha')" = "$GITHUB_SHA"
+          else
+            test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+          fi
+  preview:
+    needs: current
     concurrency:
       group: preview-${{ github.event_name }}-${{ github.ref }}
       cancel-in-progress: false
